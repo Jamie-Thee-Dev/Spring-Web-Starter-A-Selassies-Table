@@ -1,0 +1,552 @@
+openapi: 3.1.0
+info:
+  title: OpenAPI definition
+  version: v0
+servers:
+- url: http://localhost:8080
+  description: Generated server url
+tags:
+- name: Bookings
+  description: Retry-safe table bookings with a kept history
+- name: Availability
+  description: Which tables a party can book at a given time
+paths:
+  /api/tables/{id}:
+    get:
+      tags:
+      - table-controller
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TableResponse"
+    put:
+      tags:
+      - table-controller
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TableRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TableResponse"
+    delete:
+      tags:
+      - table-controller
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+  /api/reservations/{id}:
+    get:
+      tags:
+      - reservation-controller
+      operationId: get_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReservationResponse"
+    put:
+      tags:
+      - reservation-controller
+      operationId: update_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReservationResponse"
+    delete:
+      tags:
+      - reservation-controller
+      operationId: delete_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+  /api/tables:
+    get:
+      tags:
+      - table-controller
+      operationId: list
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TableResponse"
+    post:
+      tags:
+      - table-controller
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TableRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TableResponse"
+  /api/reservations:
+    get:
+      tags:
+      - reservation-controller
+      operationId: list_1
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReservationResponse"
+    post:
+      tags:
+      - reservation-controller
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReservationResponse"
+  /api/bookings:
+    post:
+      tags:
+      - Bookings
+      summary: Book a table
+      description: Send the same Idempotency-Key on every retry of one booking attempt.
+        A repeat with the same key and body returns the original booking.
+      operationId: createBooking
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        description: "Client-generated unique value, for example a UUID"
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 0
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingRequest"
+        required: true
+      responses:
+        "201":
+          description: Booking created
+          headers:
+            Location:
+              description: URI of the new booking
+              style: simple
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+        "200":
+          description: Replay of an earlier request; nothing new stored
+          headers:
+            Idempotent-Replayed:
+              description: Always true on a replay
+              style: simple
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+        "400":
+          description: "Invalid body, missing key, or party too large"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Table not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Table already booked for an overlapping time
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "422":
+          description: Idempotency-Key reused with a different body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/bookings/{id}/cancellation:
+    post:
+      tags:
+      - Bookings
+      summary: Cancel a booking
+      description: The booking is kept with status CANCELLED. Cancelling twice is
+        safe.
+      operationId: cancelBooking
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: The cancelled booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+        "404":
+          description: Booking not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/bookings/{id}:
+    get:
+      tags:
+      - Bookings
+      summary: Fetch one booking
+      operationId: getBooking
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: The booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+        "404":
+          description: Booking not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/bookings/{id}/history:
+    get:
+      tags:
+      - Bookings
+      summary: "List everything that happened to a booking, oldest first"
+      operationId: getBookingHistory
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: The booking's events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BookingEventResponse"
+        "404":
+          description: Booking not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/availability:
+    get:
+      tags:
+      - Availability
+      summary: List tables that seat the party and are free for a two-hour sitting
+      description: "date is YYYY-MM-DD, time is HH:mm, partySize is 1 or more"
+      operationId: findFreeTables
+      parameters:
+      - name: date
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: time
+        in: query
+        required: true
+        schema:
+          type: string
+          format: time-local
+      - name: partySize
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      responses:
+        "200":
+          description: "Free tables, possibly none"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TableResponse"
+        "400":
+          description: A parameter is missing or invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+components:
+  schemas:
+    TableRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+        seats:
+          type: integer
+          format: int32
+          minimum: 1
+        area:
+          type: string
+          minLength: 1
+      required:
+      - area
+      - label
+    TableResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        label:
+          type: string
+        seats:
+          type: integer
+          format: int32
+        area:
+          type: string
+    ReservationRequest:
+      type: object
+      properties:
+        tableId:
+          type: integer
+          format: int64
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+          format: time-local
+        partySize:
+          type: integer
+          format: int32
+          minimum: 1
+        guestName:
+          type: string
+          minLength: 1
+        phone:
+          type: string
+          minLength: 1
+      required:
+      - date
+      - guestName
+      - phone
+      - tableId
+      - time
+    ReservationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        tableId:
+          type: integer
+          format: int64
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+          format: time-local
+        partySize:
+          type: integer
+          format: int32
+        guestName:
+          type: string
+        phone:
+          type: string
+    BookingRequest:
+      type: object
+      properties:
+        tableId:
+          type: integer
+          format: int64
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+          format: time-local
+        partySize:
+          type: integer
+          format: int32
+          minimum: 1
+        guestName:
+          type: string
+          minLength: 1
+        phone:
+          type: string
+          minLength: 1
+      required:
+      - date
+      - guestName
+      - phone
+      - tableId
+      - time
+    ApiError:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+          format: int32
+        error:
+          type: string
+        message:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+    BookingResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        tableId:
+          type: integer
+          format: int64
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+          format: time-local
+        partySize:
+          type: integer
+          format: int32
+        guestName:
+          type: string
+        phone:
+          type: string
+        status:
+          type: string
+          enum:
+          - CONFIRMED
+          - CANCELLED
+    BookingEventResponse:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - CREATED
+          - CANCELLED
+        occurredAt:
+          type: string
+          format: date-time
