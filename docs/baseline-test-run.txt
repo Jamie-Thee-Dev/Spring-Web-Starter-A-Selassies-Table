@@ -1,0 +1,10 @@
+Baseline: mvn test on the unmodified starter, 2026-12-18
+
+-------------------------------------------------------------------------------
+Test set: com.selassies.table.ReservationApiTest
+-------------------------------------------------------------------------------
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.58 s -- in com.selassies.table.ReservationApiTest
+-------------------------------------------------------------------------------
+Test set: com.selassies.table.TableApiTest
+-------------------------------------------------------------------------------
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.376 s -- in com.selassies.table.TableApiTest
